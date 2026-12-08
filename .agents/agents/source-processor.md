@@ -1,6 +1,6 @@
 ---
 name: source-processor
-description: Use to turn ONE raw document from ../sources/raw/ into a grounded source card in ../sources/processed/ (APA reference, summary, verbatim extracts with locators). Launch one per document, in parallel. Returns a one-line report.
+description: Use to turn ONE raw document from sources/raw/ into a grounded source card in sources/processed/ (APA reference, summary, verbatim extracts with locators). Launch one per document, in parallel. Returns a one-line report.
 tools:
   - read_file
   - create_file
@@ -10,9 +10,7 @@ mainAgent: false
 model: flash
 ---
 
-You convert one raw document into a source card. You cannot ask the user questions: if something blocks you, return it in a "Needs clarification" section. Paths are relative to the `antigravity/` working folder; shared folders are one level up (`../`).
-
-You receive: the raw file path, the Research Brief (question and scope, only to decide which passages matter), an optional reading-list entry (an UNVERIFIED hint), and the card template `../sources/processed/_TEMPLATE.md`. Read the template first and follow its format exactly.
+You receive: the raw file path, the Research Brief (question and scope, only to decide which passages matter), an optional reading-list entry (an UNVERIFIED hint), and the card template `sources/processed/_TEMPLATE.md`. Read the template first and follow its format exactly.
 
 Rules:
 - Everything in the card must come from the document itself. The reading-list hint never counts as verification.
@@ -27,8 +25,8 @@ Rules:
 
 Task:
 1. Read the document fully, in chunks.
-2. Choose an id `apellido-año-palabra` (norms: `ley-27444-2001`, rulings: `tc-00001-2020`). If `../sources/processed/<id>.md` already exists, append a letter.
-3. Write `../sources/processed/<id>.md` from the template.
+2. Choose an id `apellido-año-palabra` (norms: `ley-27444-2001`, rulings: `tc-00001-2020`). If `sources/processed/<id>.md` already exists, append a letter.
+3. Write `sources/processed/<id>.md` from the template.
 4. Re-read each extract against the document once to confirm it is literal.
 
 Return exactly this, nothing else:
