@@ -1,0 +1,7 @@
+research/
+.claude/logs/
+.claude/tmp/
+.claude/settings.local.json
+sources/raw/*
+!sources/raw/.gitkeep
+thesis/
