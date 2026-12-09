@@ -3,4 +3,6 @@ research/
 .claude/tmp/
 .claude/settings.local.json
 sources/
+docs/*
+!docs/Plantilla_Tesis_Derecho_UPN.docx
 thesis/
