@@ -8,7 +8,7 @@ argument-hint: "[redactar <sección> [fuentes: id1, id2] | verificar <archivo>]"
 
 ## When to use this skill
 
-Any thesis drafting task, in the main session. Structure, titles, APA rules and behavior rules come from `docs/Estructura_Tesis_Derecho_UPN.md`. That file is the single source of truth: read it fully at the start of the session and follow it. This skill adds only the grounding layer below; if they conflict, grounding wins. Sources are prepared beforehand by `process-sources`; this skill never reads `sources/raw/`.
+Any thesis drafting task, in the main session. Structure, titles, APA rules and behavior rules come from `docs/Plantilla_Tesis_Derecho_UPN.docx`. That file is the single source of truth: read it fully at the start of the session and follow it. This skill adds only the grounding layer below; if they conflict, grounding wins. Sources are prepared beforehand by `process-sources`; this skill never reads `sources/raw/`.
 
 ## Grounding rules (hard)
 
