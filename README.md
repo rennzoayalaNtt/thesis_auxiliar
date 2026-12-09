@@ -9,6 +9,7 @@ Skills and subagents that support a law thesis (UPN, Peru): Socratic scoping, st
     fetch-sources/               reading list -> files downloaded to sources/raw/
     process-sources/             raw documents -> source cards
     thesis-writer/               grounded drafting from the cards
+    docx/                        vendored Anthropic skill: edits the .docx (tracked changes)
   agents/
     literature-researcher.md     1. Discover and rank sources (records url / file_url)
     research-assistant.md        2. Screen, extract, cite, flag gaps
@@ -17,7 +18,7 @@ Skills and subagents that support a law thesis (UPN, Peru): Socratic scoping, st
     source-processor.md          One raw document -> one source card
     source-checker.md            Audits a draft against the cards
 tools/src.py                     Deterministic helpers: fetch, text, verify (see Tools)
-docs/                            Word thesis template
+docs/                            Word thesis template (+ your working thesis, git-ignored)
 (The `/sources/` directory is local-only and git-ignored.)
 research/, thesis/               Agent outputs and drafts (git-ignored)
 ```
@@ -28,13 +29,13 @@ research/, thesis/               Agent outputs and drafts (git-ignored)
 2. `/fetch-sources` (default: items scored 4-5; `min-score 3`, `all` or item numbers override): downloads PDFs (or saves web-page texts as `.md`) into `sources/raw/`, validates them and writes `research/02-downloads.md`.
 3. Manual step: anything listed as `failed` there (closed access, anti-bot pages) you download by hand into `sources/raw/` with the suggested name.
 4. `/process-sources`: one `source-processor` subagent per file writes a card to `sources/processed/` (APA reference, summary, 8-15 verbatim extracts with locators) and updates `_index.md`. It does not convert the whole document to markdown. Scanned PDFs are reported, not carded. The main session then runs `verify` on every card and records `literal: true` in the index; only cards with `processed`, `verified: true` and `literal: true` are citable.
-5. `/thesis-writer redactar 1.1`: drafts from `docs/Plantilla_Tesis_Derecho_UPN.docx`, citing only `verified: true` + `literal: true` cards with `[src: id#E#]` tags. The `source-checker` subagent audits every draft before delivery; `/thesis-writer verificar thesis/1.1.md` re-checks.
+5. `/thesis-writer redactar 1.1`: drafts following the template `.docx` in `docs/` (if several `.docx` exist it asks which is the template and which is your working thesis), citing only `verified: true` + `literal: true` cards with `[src: id#E#]` tags. The `source-checker` subagent audits every draft before delivery; `/thesis-writer verificar thesis/1.1.md` re-checks. If you have a working thesis `.docx` in `docs/`, the verified section is written into it as tracked changes (backup in `thesis/backup/`) with the `docx` skill, in both Claude Code and Antigravity. That skill is Anthropic's official one (Apache 2.0), copied unmodified into `.claude/skills/docx/` and `.agents/skills/docx/`; see its `SOURCE.md`. Its Python dependencies are in `requirements.txt`; LibreOffice and pandoc are optional.
 
 Subagents cannot ask you questions, so dialogue happens in the main session and missing info is relayed back.
 
 ## Tools
 
-`tools/src.py` replaces ad hoc scripts. Needs Python 3 and `pip install pypdf` (only for PDFs). Run from the repo root (`python3` on macOS/Linux):
+`tools/src.py` replaces ad hoc scripts. Needs Python 3 and `pip install -r requirements.txt`. Run from the repo root (`python3` on macOS/Linux):
 
 ```
 python tools/src.py fetch <url|alicia:RECORD_ID> <name>   download a PDF to sources/raw/<name>.pdf (validated, never overwrites)

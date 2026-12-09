@@ -1,0 +1,4 @@
+pypdf>=4
+python-docx>=1
+defusedxml>=0.7
+lxml>=5
