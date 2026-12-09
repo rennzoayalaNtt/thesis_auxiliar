@@ -28,7 +28,7 @@ Two roles, both `.docx` files in `docs/`:
 - **Template**: structure, numbering, APA and behavior rules. Read-only.
 - **Working thesis** (optional): the user's own document; the drafted section is written into it.
 
-Resolve them at the start of the session: list `docs/*.docx`. With one file, use it as the template and ask whether the user has a working thesis. With several, ask (`AskUserQuestion`) which is the template and which is the working thesis (or none). Never guess, and remember the answer for the session. Read `.docx` files with python-docx or a `read_docx` tool (pandoc may not be installed); edit them only with the project's `docx` skill (`.claude/skills/docx/`, vendored from Anthropic).
+Resolve them at the start of the session: list `docs/*.docx`. With one file, use it as the template and ask whether the user has a working thesis. With several, ask (`AskUserQuestion`) which is the template and which is the working thesis (or none). Never guess, and remember the answer for the session. Read `.docx` files with a `read_docx` tool, `pandoc` if installed, or the text of `word/document.xml` in the zip; edit them only with the project's `docx` skill (`.claude/skills/docx/`, vendored from Anthropic).
 
 ## Workflow
 
