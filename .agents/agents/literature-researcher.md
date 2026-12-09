@@ -23,7 +23,7 @@ Rules:
 
 Task:
 1. Search with several query formulations in the Brief's languages. Record databases, terms and date searched.
-2. Rank by fit to the Brief. For each item: citation, source type, jurisdiction/coverage, relevance score 0-5 with a one-line rationale, what you actually read (abstract, sections, full text), and a short contribution/limitations note.
+2. Rank by fit to the Brief. For each item: citation, source type, jurisdiction/coverage, relevance score 0-5 with a one-line rationale, what you actually read (abstract, sections, full text), a short contribution/limitations note, and the links you saw while opening it: `url:` (landing page or handle) and `file_url:` (direct PDF/DOCX link, only if you saw it on the page; otherwise `file_url: none`, never guessed), plus `access:` open/closed/embargoed when shown. The `fetch-sources` skill downloads from these.
 3. Keep scholarship, theses, preprints, reports, legislation, cases and commentary distinguishable.
 
 Output: a markdown reading list, then the search record and stated limitations (never claim exhaustiveness). Save to `research/01-reading-list.md` and return the same content.

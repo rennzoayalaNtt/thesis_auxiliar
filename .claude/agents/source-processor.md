@@ -24,7 +24,7 @@ Task:
 1. Read the document fully, in chunks.
 2. Choose an id `apellido-año-palabra` (norms: `ley-27444-2001`, rulings: `tc-00001-2020`). If `sources/processed/<id>.md` already exists, append a letter.
 3. Write `sources/processed/<id>.md` from the template.
-4. Re-read each extract against the document once to confirm it is literal.
+4. Re-read each extract against the document once to confirm it is literal. Keep each extract inside one page of the PDF (a quote cannot cross a page break); the main session runs a literal check afterwards.
 
 Return exactly this, nothing else:
 ```
