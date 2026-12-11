@@ -5,6 +5,8 @@ description: Use when the user's research topic or question is still vague, expl
 
 # Research Socratic Scoping
 
+`/research <topic>` runs this skill first and then the rest of the discovery stage. Run this one alone only to scope without searching.
+
 ## When to use this skill
 
 Run this in the main session (the user-facing agent) before any literature search. Subagents cannot talk to the user, so the dialogue always happens here, and the confirmed Research Brief is then passed to them.

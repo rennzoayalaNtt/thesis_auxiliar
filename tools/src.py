@@ -1,16 +1,24 @@
-"""Helpers deterministas para el flujo de sources/ (ejecutar con python o python3, requiere pypdf para PDF).
+"""Helpers deterministas para el flujo de sources/ (ejecutar con python o python3, requiere ocr_rag para PDF).
 
   python tools/src.py fetch <url|alicia:ID_REGISTRO> <nombre>   descarga un PDF a sources/raw/<nombre>.pdf
   python tools/src.py text <archivo> [desde] [hasta]             imprime el texto con marcadores [[p.N]]
-  python tools/src.py verify <ficha.md>                          comprueba que cada extracto es literal en el raw de la ficha
+  python tools/src.py search "<pregunta>" [k]                     indexa sources/raw (OCR si hay modelo) y devuelve pasajes [archivo#pN]
+  python tools/src.py verify <borrador.md>                        comprueba cada [src: archivo#pN] y que cada cita textual sea literal en esa página
 """
 import re
+import sqlite3
 import sys
 import unicodedata
 import urllib.request
+from contextlib import closing
 from pathlib import Path
 
-RAW = Path(__file__).resolve().parent.parent / "sources" / "raw"
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / "sources" / "raw"
+DB = ROOT / "sources" / "rag.db"
+MODELS = ROOT / "models" / "liteparse"
+EMB = ROOT / "models" / "multilingual-e5-small"
+OCR = (MODELS / "ocria-nano").exists()  # shortcut: without the OCR model only the PDF text layer is read, so scans come back empty
 UA = {"User-Agent": "Mozilla/5.0"}
 SKIP = re.compile(r"autoriz|turnitin|acta|similitud|reporte|informe|licen", re.I)
 CHARS = str.maketrans({"“": '"', "”": '"', "„": '"', "‘": "'", "’": "'", "‐": "-", "‑": "-", "­": None})
@@ -57,10 +65,10 @@ def pages(path):
     if path.suffix.lower() != ".pdf":
         return [path.read_text(encoding="utf-8")]
     try:
-        from pypdf import PdfReader
+        from ocr_rag import parse
     except ImportError:
-        sys.exit("falta pypdf: pip install pypdf")
-    return [p.extract_text() or "" for p in PdfReader(path).pages]
+        sys.exit("falta ocr_rag: pip install -r requirements.txt")
+    return [p["text"] for p in parse(path, models_dir=MODELS if OCR else None, plain=True, ocr=OCR)]
 
 
 def text(path, a=1, b=10**9):
@@ -74,48 +82,56 @@ def normalize(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
-def verify(card_path):
-    card = Path(card_path).read_text(encoding="utf-8")
-    raw_match = re.search(r"(?m)^raw:\s*(\S+)", card)
-    if not raw_match:
-        sys.exit("FAILED: falta raw en la ficha")
-    raw_name = Path(raw_match.group(1))
-    if raw_name.name != raw_match.group(1) or raw_name.is_absolute():
-        sys.exit("FAILED: raw debe ser un nombre de archivo dentro de sources/raw")
-    pgs = [normalize(p) for p in pages(RAW / raw_name)]
-    extracts = re.search(r"(?ms)^# Extractos\s*\n(.*?)(?=^# |\Z)", card)
-    if not extracts:
-        sys.exit("FAILED: la ficha no tiene extractos")
-    section_body = extracts.group(1)
-    headings = list(re.finditer(r"(?m)^## ([^\n]*)$", section_body))
-    if not headings:
-        sys.exit("FAILED: la ficha no tiene extractos")
-    sections = []
-    for i, heading in enumerate(headings):
-        end = headings[i + 1].start() if i + 1 < len(headings) else len(section_body)
-        match = re.fullmatch(r"(E\d+)(?:\s+.*)?", heading.group(1))
-        sections.append((match.group(1) if match else heading.group(1), section_body[heading.end():end], bool(match)))
-    bad = 0
-    for section_id, section_body, valid_heading in sections:
-        lines = section_body.splitlines()
-        quote_lines = [re.sub(r"^>\s?", "", line) for line in lines if line.startswith(">")]
-        first_quote = next((i for i, line in enumerate(lines) if line.startswith(">")), len(lines))
-        last_quote = max((i for i, line in enumerate(lines) if line.startswith(">")), default=-1)
-        if not valid_heading or not quote_lines or any(line.strip() for line in lines if not line.startswith(">")) or any(not line.strip() for line in lines[first_quote:last_quote + 1]):
+def search(question, k=5):
+    from ocr_rag import ingest, query
+
+    RAW.mkdir(parents=True, exist_ok=True)
+    emb = EMB if EMB.exists() else None
+    ingest(RAW, db_path=DB, model_dir=emb, models_dir=MODELS if OCR else None, plain=True, ocr=OCR, prune=True)
+    hits = query(question, db_path=DB, k=int(k), model_dir=emb)
+    for h in hits:
+        print(f"[{h['source']}#p{h['page']}]\n{h['text']}\n")
+    if not hits:
+        print("sin resultados")
+    with closing(sqlite3.connect(DB)) as c:
+        empty = [r[0] for r in c.execute("SELECT source FROM files WHERE source NOT IN (SELECT source FROM chunks)")]
+    if empty:
+        print("SIN TEXTO (escaneado y sin modelo OCR): " + ", ".join(empty))
+
+
+TAG = re.compile(r"\[src:\s*([^#\]\s]+)#p(\d+)\]")
+QUOTE = re.compile(r'["“]([^"“”\n]{20,})["”]\s*(?:\([^)\n]*\)\s*)?\[src:\s*([^#\]\s]+)#p(\d+)\]')
+
+
+def verify(draft_path):
+    draft = Path(draft_path)
+    body = draft.read_text(encoding="utf-8")
+    cache = {}
+
+    def page(name, n):
+        if name not in cache:
+            f = RAW / name
+            cache[name] = pages(f) if f.parent == RAW and f.is_file() else None
+        pgs = cache[name]
+        return pgs[n - 1] if pgs and 1 <= n <= len(pgs) else None
+
+    bad, evidence = 0, []
+    for name, n in dict.fromkeys(TAG.findall(body)):
+        found = page(name, int(n))
+        if found is None:
             bad += 1
-            print(f"{section_id} NO LITERAL (extracto vacío o formato inválido)")
-            continue
-        quote = "\n".join(quote_lines).strip()
-        if len(quote) >= 2 and quote[0] == quote[-1] == '"':
-            quote = quote[1:-1]
-        needle = normalize(quote)
-        hit = [i for i, page in enumerate(pgs, 1) if needle and re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", page)]
-        if hit:
-            print(f"{section_id} ok (raw p.{hit[0]})")
+            print(f"{name}#p{n} NO ENCONTRADO (archivo o página inexistente)")
         else:
+            evidence.append(f"## {name}#p{n}\n\n{found}\n")
+    quotes = QUOTE.findall(body)
+    for quote, name, n in quotes:
+        found = page(name, int(n))
+        if found is not None and not re.search(rf"(?<!\w){re.escape(normalize(quote))}(?!\w)", normalize(found)):
             bad += 1
-            print(f"{section_id} NO LITERAL (alterado, o cruza un salto de página): {quote[:70]}")
-    print(f"{len(sections) - bad}/{len(sections)} ok")
+            print(f"{name}#p{n} NO LITERAL (alterada, o cruza un salto de página): {quote[:70]}")
+    out = draft.with_suffix(".evidence.md")
+    out.write_text("\n".join(evidence), encoding="utf-8")
+    print(f"{len(evidence)} páginas citadas, {len(quotes)} citas textuales, {bad} fallos; evidencia en {out}")
     sys.exit(1 if bad else 0)
 
 
@@ -127,6 +143,8 @@ if __name__ == "__main__":
             fetch(*a)
         elif cmd == "text" and 1 <= len(a) <= 3:
             text(*a)
+        elif cmd == "search" and 1 <= len(a) <= 2:
+            search(*a)
         elif cmd == "verify" and len(a) == 1:
             verify(*a)
         else:
